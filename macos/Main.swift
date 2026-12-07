@@ -3,6 +3,7 @@ import ApplicationServices
 import Darwin
 import Foundation
 import ServiceManagement
+import SwiftUI
 
 let appName = "G HUB Meetings"
 let appID = "local.ghub-meetings"
@@ -200,7 +201,7 @@ final class GHub {
     func state() async throws -> ProfileState {
         let auto = try await get("/profiles/auto_switching", BoolValue.self).value ?? false
         let id = try await get("/profile/active", ProfileID.self).id
-        guard !id.isEmpty else { throw Problem(detail: "G HUB todavía no tiene un perfil activo.") }
+        guard !id.isEmpty else { throw Problem(detail: "G HUB does not have an active profile yet.") }
         return ProfileState(id: id, auto: auto)
     }
 
@@ -208,7 +209,7 @@ final class GHub {
         let profiles = try await get("/profiles", ProfileList.self).profiles
         let candidates = profiles.filter { $0.name.caseInsensitiveCompare("Meetings") == .orderedSame }
         guard candidates.count == 1, let profile = candidates.first else {
-            throw Problem(detail: "G HUB debe tener un perfil único llamado Meetings.")
+            throw Problem(detail: "Create one G HUB profile named Meetings.")
         }
         return profile.id
     }
@@ -261,7 +262,7 @@ final class ProfileController {
             if old.auto { try await hub.setAuto(false) }
             if old.id != target { try await hub.setActive(target) }
             guard try await hub.state() == ProfileState(id: target, auto: false) else {
-                throw Problem(detail: "G HUB no confirmó el perfil Meetings.")
+                throw Problem(detail: "G HUB did not confirm the Meetings profile.")
             }
             engaged = true
         } catch {
@@ -284,7 +285,7 @@ final class ProfileController {
             let restored = try await hub.state()
             guard restored.auto == record.previous.auto,
                   restored.auto || restored.id == record.previous.id else {
-                throw Problem(detail: "G HUB no confirmó la restauración.")
+                throw Problem(detail: "G HUB did not confirm the previous profile.")
             }
         }
         try fileManager.removeItem(at: journal)
@@ -295,11 +296,13 @@ final class ProfileController {
 final class Monitor: NSObject, NSApplicationDelegate {
     private let profile = ProfileController()
     private let browser = BrowserBridge()
+    private let control = ControlState()
+    private var window: NSWindow?
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let stateItem = NSMenuItem(title: "Iniciando…", action: nil, keyEquivalent: "")
-    private let axItem = NSMenuItem(title: "Permitir detección de Zoom", action: #selector(enableAccessibility), keyEquivalent: "")
-    private let loginItem = NSMenuItem(title: "Abrir al iniciar sesión", action: #selector(toggleLogin), keyEquivalent: "")
-    private let pauseItem = NSMenuItem(title: "Pausar", action: #selector(togglePause), keyEquivalent: "")
+    private let stateItem = NSMenuItem(title: "Starting…", action: nil, keyEquivalent: "")
+    private let axItem = NSMenuItem(title: "Enable Zoom Desktop Detection", action: #selector(enableAccessibility), keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
+    private let pauseItem = NSMenuItem(title: "Pause", action: #selector(togglePause), keyEquivalent: "")
     private var tick: Timer?
     private var work: Task<Void, Never>?
     private var paused = false
@@ -313,15 +316,16 @@ final class Monitor: NSObject, NSApplicationDelegate {
         menu.addItem(stateItem)
         menu.addItem(.separator())
         for item in [
-            NSMenuItem(title: "Extensión del navegador…", action: #selector(browserHelp), keyEquivalent: ""),
+            NSMenuItem(title: "Open Control Window", action: #selector(showWindow), keyEquivalent: ""),
+            NSMenuItem(title: "Browser Extension…", action: #selector(browserHelp), keyEquivalent: ""),
             axItem, loginItem, pauseItem,
-            NSMenuItem(title: "Probar el cambio de perfil", action: #selector(testProfile), keyEquivalent: "")
+            NSMenuItem(title: "Test Profile Switch", action: #selector(testProfile), keyEquivalent: "")
         ] {
             item.target = self
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Salir de G HUB Meetings", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit G HUB Meetings", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         status.menu = menu
         browser.start()
         setIcon(active: false)
@@ -329,12 +333,59 @@ final class Monitor: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.update() }
         }
         update()
+        if !UserDefaults.standard.bool(forKey: "HasOpenedControlWindow") {
+            showWindow()
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showWindow()
+        return false
+    }
+
+    @objc private func showWindow() {
+        if window == nil {
+            let panel = ControlPanel(
+                state: control,
+                togglePause: { [weak self] in self?.togglePause() },
+                toggleLogin: { [weak self] in self?.toggleLogin() },
+                testProfile: { [weak self] in self?.testProfile() },
+                enableAccessibility: { [weak self] in self?.enableAccessibility() },
+                copyPairingCode: {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(buildBridgeToken, forType: .string)
+                }
+            )
+            let newWindow = NSWindow(contentViewController: NSHostingController(rootView: panel))
+            newWindow.title = appName
+            newWindow.styleMask = [.titled, .closable, .miniaturizable]
+            newWindow.isReleasedWhenClosed = false
+            newWindow.center()
+            window = newWindow
+        }
+        refreshControls()
+        UserDefaults.standard.set(true, forKey: "HasOpenedControlWindow")
+        NSApplication.shared.activate()
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    private func refreshControls() {
+        let trusted = AXIsProcessTrusted()
+        let loginEnabled = SMAppService.mainApp.status == .enabled
+        axItem.isHidden = trusted
+        loginItem.state = loginEnabled ? .on : .off
+        pauseItem.title = paused ? "Resume" : "Pause"
+        control.hasAccessibility = trusted
+        control.opensAtLogin = loginEnabled
+        control.paused = paused
     }
 
     private func setIcon(active: Bool) {
         status.button?.image = NSImage(systemSymbolName: active ? "video.fill" : "video",
                                        accessibilityDescription: appName)
         status.button?.toolTip = stateItem.title
+        control.message = stateItem.title
+        control.active = active
     }
 
     private func update() {
@@ -342,9 +393,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         guard now >= retryAfter else { return }
 
-        axItem.isHidden = AXIsProcessTrusted()
-        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        pauseItem.title = paused ? "Reanudar" : "Pausar"
+        refreshControls()
         if !browser.listening { browser.start() }
         let fromBrowser = browser.sources(at: now)
         let bypass = paused
@@ -361,19 +410,19 @@ final class Monitor: NSObject, NSApplicationDelegate {
             do {
                 try await profile.reconcile(active)
                 if testing {
-                    stateItem.title = "Prueba · Meetings activo"
+                    stateItem.title = "Testing the Meetings profile"
                 } else if !sources.isEmpty && active {
                     let names = Source.allCases.filter { sources.contains($0) }.map(\.label).joined(separator: ", ")
-                    stateItem.title = "Meetings activo · \(names)"
+                    stateItem.title = "Meetings active · \(names)"
                 } else {
                     if !browser.listening && !active && !paused {
-                        stateItem.title = "Conexión del navegador no disponible"
+                        stateItem.title = "Browser bridge unavailable"
                     } else {
-                        stateItem.title = paused ? "En pausa" : (active ? "Restaurando en unos segundos…" : "Esperando una reunión")
+                        stateItem.title = paused ? "Paused" : (active ? "Restoring the previous profile…" : "Waiting for a meeting")
                     }
                 }
             } catch {
-                stateItem.title = (error as? Problem)?.detail ?? "Sin conexión con G HUB · reintentando"
+                stateItem.title = (error as? Problem)?.detail ?? "Reconnecting to G HUB…"
                 retryAfter = now + 5
             }
             setIcon(active: profile.engaged)
@@ -397,8 +446,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     @objc private func browserHelp() {
         let alert = NSAlert()
-        alert.messageText = browser.listening ? "Conexión local lista" : "Conexión local no disponible"
-        alert.informativeText = "En dia://extensions, chrome://extensions o edge://extensions, activa Modo de desarrollador y usa Cargar descomprimida para seleccionar la carpeta Extensión."
+        alert.messageText = browser.listening ? "Local connection ready" : "Conexión local no disponible"
+        alert.informativeText = "If you installed the browser extension separately, copy the pairing code from the control window and paste it into the extension. The unpacked extension from the same build pairs automatically."
         alert.runModal()
     }
 
@@ -418,7 +467,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             case .requiresApproval: SMAppService.openSystemSettingsLoginItems()
             default: try service.register()
             }
-            loginItem.state = service.status == .enabled ? .on : .off
+            refreshControls()
         } catch {
             NSAlert(error: error).runModal()
         }
@@ -434,10 +483,10 @@ final class Monitor: NSObject, NSApplicationDelegate {
                 sender.reply(toApplicationShouldTerminate: true)
             } catch {
                 let alert = NSAlert()
-                alert.messageText = "G HUB aún no confirma la restauración"
-                alert.informativeText = "El perfil anterior se podrá restaurar cuando G HUB vuelva a responder. Si sales ahora, se reintentará la próxima vez que abras esta app."
-                alert.addButton(withTitle: "Seguir intentando")
-                alert.addButton(withTitle: "Salir")
+                alert.messageText = "G HUB has not restored the previous profile yet"
+                alert.informativeText = "If you quit now, G HUB Meetings will try again the next time you open it."
+                alert.addButton(withTitle: "Keep Trying")
+                alert.addButton(withTitle: "Quit")
                 let shouldExit = alert.runModal() == .alertSecondButtonReturn
                 terminating = false
                 sender.reply(toApplicationShouldTerminate: shouldExit)

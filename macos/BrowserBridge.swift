@@ -2,7 +2,6 @@ import Foundation
 import Network
 
 let browserPort: UInt16 = 43187
-let browserOrigin = "chrome-extension://lfclcgflgbokddbmdeaagoaahmibfhpl"
 let browserProtocol = "ghub-meetings-\(buildBridgeToken)"
 
 @MainActor
@@ -24,8 +23,10 @@ final class BrowserBridge {
         webSocket.autoReplyPing = true
         webSocket.setClientRequestHandler(.main) { protocols, headers in
             let origins = headers.filter { $0.name.caseInsensitiveCompare("Origin") == .orderedSame }
-            let accept = origins.count == 1 && origins.first?.value == browserOrigin
-                && protocols.contains(browserProtocol)
+            let extensionOrigin = origins.first?.value.range(
+                of: #"^chrome-extension://[a-p]{32}$"#, options: .regularExpression
+            ) != nil
+            let accept = origins.count == 1 && extensionOrigin && protocols.contains(browserProtocol)
             return .init(status: accept ? .accept : .reject,
                          subprotocol: accept ? browserProtocol : nil, additionalHeaders: nil)
         }

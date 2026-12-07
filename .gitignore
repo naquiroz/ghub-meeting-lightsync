@@ -1,3 +1,6 @@
 .build/
 dist/
 .DS_Store
+.next/
+node_modules/
+.vercel/

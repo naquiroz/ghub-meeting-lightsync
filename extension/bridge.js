@@ -1,6 +1,8 @@
 importScripts("build-config.js");
 
-chrome.runtime.onConnect.addListener(page => {
+chrome.storage.local.setAccessLevel({accessLevel: "TRUSTED_CONTEXTS"});
+
+chrome.runtime.onConnect.addListener(async page => {
   if (page.name !== "meeting" || !page.sender?.url) {
     page.disconnect();
     return;
@@ -19,23 +21,35 @@ chrome.runtime.onConnect.addListener(page => {
     return;
   }
 
-  const socket = new WebSocket("ws://127.0.0.1:43187/call", BRIDGE_PROTOCOL);
+  let socket;
   let heartbeat;
   let ended = false;
-  const send = () => {
-    if (socket.readyState === WebSocket.OPEN) socket.send(source);
-  };
   page.onDisconnect.addListener(() => {
     ended = true;
     clearInterval(heartbeat);
-    socket.close();
+    socket?.close();
   });
+  const { pairingCode } = await chrome.storage.local.get("pairingCode");
+  if (ended) return;
+  const bridgeProtocol = /^[a-f0-9]{48}$/.test(pairingCode ?? "")
+    ? `ghub-meetings-${pairingCode}`
+    : BRIDGE_PROTOCOL;
+  if (!bridgeProtocol) {
+    page.postMessage({problem: "Pair the extension with the Mac app first."});
+    page.disconnect();
+    return;
+  }
+
+  socket = new WebSocket("ws://127.0.0.1:43187/call", bridgeProtocol);
+  const send = () => {
+    if (socket.readyState === WebSocket.OPEN) socket.send(source);
+  };
   socket.onopen = () => {
     send();
     heartbeat = setInterval(send, 15000);
   };
   socket.onerror = () => {
-    if (!ended) page.postMessage({problem: "No se pudo conectar con la app local."});
+    if (!ended) page.postMessage({problem: "Could not connect to the Mac app."});
   };
   socket.onclose = () => {
     clearInterval(heartbeat);

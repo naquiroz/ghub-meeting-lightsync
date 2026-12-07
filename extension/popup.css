@@ -1,0 +1,13 @@
+:root {
+  color-scheme: light dark;
+  font: 13px/1.5 system-ui, sans-serif;
+}
+body { width: 275px; margin: 0; padding: 18px; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font-size: 17px; margin: 0; }
+p { min-height: 40px; margin: 12px 0; }
+form { display: grid; gap: 7px; }
+label { font-weight: 600; }
+input { width: 100%; min-height: 34px; box-sizing: border-box; }
+button { margin-top: 4px; padding: 7px; color: white; background: #087855; border: 0; border-radius: 5px; font: inherit; font-weight: 600; }
+button:disabled { opacity: .6; }

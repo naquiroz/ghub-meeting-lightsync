@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "G HUB Meetings",
-  "version": "1.1.0",
-  "description": "Activa el perfil Meetings de G HUB al entrar a una videollamada y restaura el perfil anterior al salir.",
+  "version": "1.2.0",
+  "description": "Switch to the Meetings profile in Logitech G HUB while you are in a video call on your Mac.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43BkycKOpuAaXDEuv+K7tCWoiS5x8i41Zo8gULTv+nkiwI3yqs7uhaBC5zm3s+Cpqh8C2VL/jj4G8ipb0dU1NyrVHG27owUWmGnbZwCJfFWSB2WrTTs7BalXdfQIwvIPK1AK4stWrclyfuMQoBj6R9NYs8gnEerhCdrn7aPecMgLVJxt/GfSyNbl1Itaeg4vrubSU2NVrHRFv4TPbGgJGoK+KQORu06lApR3BEL9bMXdZGTw5YluFLroWMaPg1g726wVrPw9DdQIgWiqXX2xdgjHPF3uiTy9ym3eYJACFGM/oGND0ju6wQNOzEUN2kQ9bFWDbSb1iWyFsR8awiylCwIDAQAB",
   "background": {
     "service_worker": "bridge.js"
@@ -27,5 +27,18 @@
   "minimum_chrome_version": "116",
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; connect-src ws://127.0.0.1:43187"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "G HUB Meetings",
+    "default_popup": "popup.html"
   }
 }

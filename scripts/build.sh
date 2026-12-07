@@ -14,7 +14,7 @@ app="$stage/G HUB Meetings.app"
 ext="$stage/Extension"
 mkdir -p "$app/Contents/MacOS" "$ext"
 cp macos/Info.plist "$app/Contents/Info.plist"
-cp extension/{bridge.js,manifest.json,meeting.js} "$ext/"
+cp -R extension/. "$ext/"
 
 token="$(/usr/bin/openssl rand -hex 24)"
 (
@@ -26,7 +26,7 @@ token="$(/usr/bin/openssl rand -hex 24)"
 target="$(uname -m)-apple-macosx14.0"
 /usr/bin/xcrun swiftc -parse-as-library -O -target "$target" \
   -module-cache-path "$build/module-cache" \
-  macos/Main.swift macos/BrowserBridge.swift "$stage/BuildConfig.swift" \
+  macos/Main.swift macos/BrowserBridge.swift macos/ControlWindow.swift "$stage/BuildConfig.swift" \
   -o "$app/Contents/MacOS/GHubMeetings"
 
 /usr/bin/codesign --force --sign - "$app"
