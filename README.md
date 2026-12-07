@@ -8,6 +8,12 @@ A macOS menu bar app that switches Logitech G HUB to your **Meetings** profile w
 | Zoom | Browser extension or Zoom Workplace for macOS |
 | Microsoft Teams | Browser extension or Teams for macOS |
 
+## Install from GitHub
+
+Download [G-HUB-Meetings.dmg](https://github.com/naquiroz/ghub-meeting-lightsync/releases/latest/download/G-HUB-Meetings.dmg) from GitHub Releases. Open it, drag the app to Applications, and follow the included installation instructions for the browser extension. The app supports Apple silicon and Intel on macOS 14 or later. Release builds use an ad-hoc signature and are not notarized.
+
+Every push to `main` builds a disk image and publishes a release tagged with the pushed commit. The app generates a pairing code on first use and keeps it on your Mac. Paste it into the extension popup to pair the two.
+
 ## Build and install
 
 You need macOS 14 or later, Xcode Command Line Tools, and Logitech G HUB with one profile named **Meetings**.

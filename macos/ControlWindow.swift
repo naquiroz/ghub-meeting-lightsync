@@ -9,6 +9,7 @@ final class ControlState: ObservableObject {
     @Published var opensAtLogin = false
     @Published var hasAccessibility = false
     @Published var copied = false
+    @Published var canPairBrowser = true
 }
 
 struct ControlPanel: View {
@@ -78,6 +79,7 @@ struct ControlPanel: View {
                     copyPairingCode()
                     state.copied = true
                 }
+                .disabled(!state.canPairBrowser)
                 .help("Paste the code into the browser extension.")
                 Spacer(minLength: 0)
                 Button("Test profile", action: testProfile)

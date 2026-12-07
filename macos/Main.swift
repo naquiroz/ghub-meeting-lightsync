@@ -295,7 +295,10 @@ final class ProfileController {
 @MainActor
 final class Monitor: NSObject, NSApplicationDelegate {
     private let profile = ProfileController()
-    private let browser = BrowserBridge()
+    private let pairingCode = buildBridgeToken ?? (try? BrowserPairing.code(in: home.appendingPathComponent(
+        "Library/Application Support/\(appID)/Pairing", isDirectory: true
+    )))
+    private lazy var browser = BrowserBridge(pairingCode: pairingCode)
     private let control = ControlState()
     private var window: NSWindow?
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -351,9 +354,10 @@ final class Monitor: NSObject, NSApplicationDelegate {
                 toggleLogin: { [weak self] in self?.toggleLogin() },
                 testProfile: { [weak self] in self?.testProfile() },
                 enableAccessibility: { [weak self] in self?.enableAccessibility() },
-                copyPairingCode: {
+                copyPairingCode: { [weak self] in
+                    guard let code = self?.pairingCode else { return }
                     NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(buildBridgeToken, forType: .string)
+                    NSPasteboard.general.setString(code, forType: .string)
                 }
             )
             let newWindow = NSWindow(contentViewController: NSHostingController(rootView: panel))
@@ -376,6 +380,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         loginItem.state = loginEnabled ? .on : .off
         pauseItem.title = paused ? "Resume" : "Pause"
         control.hasAccessibility = trusted
+        control.canPairBrowser = pairingCode != nil
         control.opensAtLogin = loginEnabled
         control.paused = paused
     }

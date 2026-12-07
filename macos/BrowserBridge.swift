@@ -2,7 +2,6 @@ import Foundation
 import Network
 
 let browserPort: UInt16 = 43187
-let browserProtocol = "ghub-meetings-\(buildBridgeToken)"
 
 @MainActor
 final class BrowserBridge {
@@ -12,12 +11,18 @@ final class BrowserBridge {
         var lastSeen = ProcessInfo.processInfo.systemUptime
     }
 
+    private let pairingCode: String?
     private var listener: NWListener?
     private var connections: [UUID: Connection] = [:]
     private(set) var listening = false
 
+    init(pairingCode: String?) {
+        self.pairingCode = pairingCode
+    }
+
     func start() {
-        guard listener == nil else { return }
+        guard listener == nil, let pairingCode else { return }
+        let browserProtocol = "ghub-meetings-\(pairingCode)"
         let webSocket = NWProtocolWebSocket.Options()
         webSocket.maximumMessageSize = 48
         webSocket.autoReplyPing = true
