@@ -67,7 +67,7 @@ struct ControlPanel: View {
                     get: { state.opensAtLogin }, set: { _ in toggleLogin() }
                 ))
                 if !state.hasAccessibility {
-                    Button("Enable Zoom desktop detection", action: enableAccessibility)
+                    Button("Enable desktop call detection", action: enableAccessibility)
                         .buttonStyle(.link)
                 }
             }

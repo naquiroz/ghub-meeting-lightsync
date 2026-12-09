@@ -1,5 +1,10 @@
-const provider = location.hostname === "meet.google.com" ? "meet"
-  : /(^|\.)zoom(gov)?\.us$|(^|\.)zoomgov\.com$/.test(location.hostname) ? "zoom"
+const fromChat = location.hostname === "chat.google.com"
+  || (location.hostname === "meet.google.com" && window.top !== window
+    && (location.ancestorOrigins?.contains("https://chat.google.com")
+      || /^https:\/\/chat\.google\.com(?:\/|$)/.test(document.referrer)));
+const provider = fromChat ? "chat"
+  : location.hostname === "meet.google.com" ? "meet"
+  : /(^|\.)zoom\.us$|(^|\.)zoomgov\.com$/.test(location.hostname) ? "zoom"
   : "teams";
 
 const hangupLabels = {
@@ -10,10 +15,39 @@ const hangupLabels = {
 function available(control) {
   return control && !control.closest('[hidden], [inert], [aria-hidden="true"]')
     && control.getClientRects().length > 0
-    && getComputedStyle(control).visibility === "visible";
+    && control.ownerDocument.defaultView.getComputedStyle(control).visibility === "visible";
+}
+
+const explicitHuddleEnd = /^(?:leave|end) (?:the )?huddle$|^(?:salir del|abandonar el|finalizar el) huddle$/i;
+const callEnd = /^(?:end (?:the )?call|leave (?:the )?call|hang up|finalizar (?:la )?llamada|salir de la llamada|abandonar la llamada|colgar)$/i;
+const huddleControl = /^(?:open meet in (?:a )?(?:new )?tab|abrir meet en una pestaña(?: nueva)?|(?:mute|unmute)(?: (?:mic|microphone))?|microphone|micrófono|turn (?:off|on) (?:microphone|camera)|(?:silenciar|activar|desactivar) (?:el )?micrófono|(?:activar|desactivar) (?:la )?cámara)$/i;
+
+function hasChatCallControls(root) {
+  let hasEnd = false;
+  let hasControl = false;
+  for (const button of root.querySelectorAll('button, [role="button"]')) {
+    if (button.disabled || button.getAttribute("aria-disabled") === "true") continue;
+    const labels = ["aria-label", "title", "data-tooltip"].map(attribute =>
+      button.getAttribute(attribute)?.replace(/\s*\([^)]*\)\s*$/, "").trim() ?? ""
+    );
+    const explicitEnd = labels.some(label => explicitHuddleEnd.test(label));
+    const end = labels.some(label => callEnd.test(label));
+    const control = labels.some(label => huddleControl.test(label));
+    if (!(explicitEnd || end || control) || !available(button)) continue;
+    if (explicitEnd) return true;
+    hasEnd ||= end;
+    hasControl ||= control;
+    if (hasEnd && hasControl) return true;
+  }
+  return false;
 }
 
 function inCall() {
+  if (provider === "chat") {
+    if (hasChatCallControls(document)) return true;
+    const floatingDocument = window.documentPictureInPicture?.window?.document;
+    return Boolean(floatingDocument && hasChatCallControls(floatingDocument));
+  }
   if (provider === "meet" && !/^\/[a-z]{3}-[a-z]{4}-[a-z]{3}(\/|$)/i.test(location.pathname)) {
     return false;
   }
@@ -54,7 +88,7 @@ function scan() {
   }
   if (port || Date.now() < nextConnection) return;
   try {
-    const connection = chrome.runtime.connect({name: "meeting"});
+    const connection = chrome.runtime.connect({name: provider === "chat" ? "chat-huddle" : "meeting"});
     port = connection;
     connection.onMessage.addListener(({problem}) => {
       if (problem && problem !== lastProblem) console.warn("G HUB Meetings:", problem);
@@ -75,7 +109,7 @@ const scheduleScan = () => {
 };
 new MutationObserver(scheduleScan).observe(document.documentElement, {
   subtree: true, childList: true, attributes: true,
-  attributeFilter: ["aria-label", "aria-hidden", "hidden", "data-tid"]
+  attributeFilter: ["aria-label", "aria-hidden", "aria-disabled", "disabled", "hidden", "data-tid"]
 });
 setInterval(scheduleScan, 1500);
 addEventListener("pageshow", scheduleScan);

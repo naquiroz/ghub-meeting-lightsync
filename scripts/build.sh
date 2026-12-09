@@ -42,7 +42,7 @@ for arch in "${architectures[@]}"; do
   /usr/bin/xcrun swiftc -parse-as-library -O -target "$arch-apple-macosx14.0" \
     -module-cache-path "$build/module-cache" \
     macos/Main.swift macos/BrowserBridge.swift macos/BrowserPairing.swift \
-    macos/ControlWindow.swift "$stage/BuildConfig.swift" -o "$slice"
+    macos/ChatHuddle.swift macos/ControlWindow.swift "$stage/BuildConfig.swift" -o "$slice"
   slices+=("$slice")
 done
 

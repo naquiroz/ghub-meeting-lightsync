@@ -3,13 +3,17 @@ importScripts("build-config.js");
 chrome.storage.local.setAccessLevel({accessLevel: "TRUSTED_CONTEXTS"});
 
 chrome.runtime.onConnect.addListener(async page => {
-  if (page.name !== "meeting" || !page.sender?.url) {
+  if (!["meeting", "chat-huddle"].includes(page.name) || !page.sender?.url) {
     page.disconnect();
     return;
   }
   const {hostname, protocol, pathname} = new URL(page.sender.url);
   let source;
-  if (hostname === "meet.google.com" && /^\/[a-z]{3}-[a-z]{4}-[a-z]{3}(\/|$)/i.test(pathname)) {
+  if (page.name === "chat-huddle") {
+    if (hostname === "chat.google.com" || (hostname === "meet.google.com" && page.sender.frameId > 0)) {
+      source = "chat";
+    }
+  } else if (hostname === "meet.google.com" && /^\/[a-z]{3}-[a-z]{4}-[a-z]{3}(\/|$)/i.test(pathname)) {
     source = "meet";
   } else if (/(^|\.)zoom\.us$|(^|\.)zoomgov\.com$/.test(hostname) && pathname.startsWith("/wc/")) {
     source = "zoom";

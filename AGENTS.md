@@ -3,6 +3,7 @@
 ## Source layout
 
 - `macos/Main.swift` contains desktop meeting detection, the menu bar app, and G HUB profile switching.
+- `macos/ChatHuddle.swift` detects active huddles in the Google Chat Safari web app.
 - `macos/ControlWindow.swift` contains the native SwiftUI control window.
 - `macos/BrowserBridge.swift` receives meeting signals on loopback. `macos/BrowserPairing.swift` stores the release build’s pairing code on first use.
 - `extension/meeting.js` detects joined calls, and `extension/bridge.js` forwards their status from the browser service worker.

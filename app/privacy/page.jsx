@@ -10,7 +10,7 @@ export default function Privacy() {
       <p>G HUB Meetings and its Chrome extension process call status locally on your Mac.</p>
       <h2>Meeting pages</h2>
       <p>
-        The extension checks the call controls on Google Meet, Zoom, and Microsoft Teams
+        The extension checks the call controls on Google Meet, Google Chat, Zoom, and Microsoft Teams
         to see whether you have joined a call. It sends the service name and connection
         status to the Mac app over a loopback connection on the same device.
       </p>

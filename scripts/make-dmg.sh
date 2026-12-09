@@ -22,8 +22,8 @@ G HUB Meetings
    Open your browser's extensions page, enable Developer mode, and use
    Load unpacked to select the copied folder. Open the extension popup,
    then paste the pairing code from the Mac app's control window.
-4. For desktop Zoom, enable G HUB Meetings under Privacy & Security →
-   Accessibility in System Settings.
+4. For desktop Zoom or huddles in the Google Chat Safari web app, enable
+   G HUB Meetings under Privacy & Security → Accessibility in System Settings.
 
 macOS 14 or later. Includes Apple silicon and Intel support.
 This build uses an ad-hoc signature and has no Apple notarization.

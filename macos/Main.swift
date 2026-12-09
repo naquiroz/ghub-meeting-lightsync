@@ -12,11 +12,12 @@ let home = fileManager.homeDirectoryForCurrentUser
 let cache = home.appendingPathComponent("Library/Caches/\(appID)")
 
 enum Source: String, Codable, CaseIterable {
-    case meet, zoom, teams
+    case meet, chat, zoom, teams
 
     var label: String {
         switch self {
         case .meet: return "Google Meet"
+        case .chat: return "Google Chat"
         case .zoom: return "Zoom"
         case .teams: return "Microsoft Teams"
         }
@@ -102,6 +103,9 @@ func nativeSources() -> Set<Source> {
     if trusted, apps.filter({ $0.bundleIdentifier == "us.zoom.xos" })
         .contains(where: { hasCallControls($0.processIdentifier, source: .zoom) }) {
         active.insert(.zoom)
+    }
+    if trusted, apps.contains(where: isInGoogleChatHuddle) {
+        active.insert(.chat)
     }
     let teams = apps.filter { ["com.microsoft.teams2", "com.microsoft.teams"].contains($0.bundleIdentifier ?? "") }
     if !teams.isEmpty {
@@ -303,7 +307,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private var window: NSWindow?
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let stateItem = NSMenuItem(title: "Starting…", action: nil, keyEquivalent: "")
-    private let axItem = NSMenuItem(title: "Enable Zoom Desktop Detection", action: #selector(enableAccessibility), keyEquivalent: "")
+    private let axItem = NSMenuItem(title: "Enable Desktop Call Detection", action: #selector(enableAccessibility), keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private let pauseItem = NSMenuItem(title: "Pause", action: #selector(togglePause), keyEquivalent: "")
     private var tick: Timer?

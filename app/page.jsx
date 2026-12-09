@@ -47,8 +47,8 @@ export default function Home() {
 
         <section className="details" aria-label="How G HUB Meetings works">
           <div>
-            <h2>Meet, Zoom, and Teams</h2>
-            <p>Use the browser extension for web calls or the Mac app for desktop Zoom and Teams.</p>
+            <h2>Meet, Chat, Zoom, and Teams</h2>
+            <p>Supports Google Chat huddles in the Safari web app or in Chromium, plus Meet, Zoom, and Teams calls.</p>
           </div>
           <div>
             <h2>Works while you’re muted</h2>

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "G HUB Meetings",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Switch to the Meetings profile in Logitech G HUB while you are in a video call on your Mac.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43BkycKOpuAaXDEuv+K7tCWoiS5x8i41Zo8gULTv+nkiwI3yqs7uhaBC5zm3s+Cpqh8C2VL/jj4G8ipb0dU1NyrVHG27owUWmGnbZwCJfFWSB2WrTTs7BalXdfQIwvIPK1AK4stWrclyfuMQoBj6R9NYs8gnEerhCdrn7aPecMgLVJxt/GfSyNbl1Itaeg4vrubSU2NVrHRFv4TPbGgJGoK+KQORu06lApR3BEL9bMXdZGTw5YluFLroWMaPg1g726wVrPw9DdQIgWiqXX2xdgjHPF3uiTy9ym3eYJACFGM/oGND0ju6wQNOzEUN2kQ9bFWDbSb1iWyFsR8awiylCwIDAQAB",
   "background": {
@@ -11,6 +11,7 @@
     {
       "matches": [
         "https://meet.google.com/*",
+        "https://chat.google.com/*",
         "https://*.zoom.us/wc/*",
         "https://*.zoomgov.com/wc/*",
         "https://teams.microsoft.com/*",
